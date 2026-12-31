@@ -33,7 +33,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(32, 64, 32, 32)
         }
         server = EditText(this).apply {
-            hint = "PC address, e.g. http://192.168.1.5:8000"
+            hint = "PC address, space, API key"
             setText(getPreferences(0).getString("s", ""))
         }
         log = TextView(this).apply { textSize = 16f }
@@ -90,7 +90,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         history.put(JSONObject().put("role", "user").put("content", text))
         thread {
             try {
-                val base = server.text.toString().trim().trimEnd('/')
+                val base = server.text.toString().trim().substringBefore(' ').trimEnd('/')
                 if (model.isEmpty()) {
                     model = JSONObject(http("$base/v1/models", null))
                         .getJSONArray("data").getJSONObject(0).getString("id")
@@ -115,6 +115,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10000
         c.readTimeout = 120000
+        val key = server.text.toString().trim().substringAfter(' ', "").trim()
+        if (key.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer $key")
         if (body != null) {
             c.requestMethod = "POST"
             c.doOutput = true
